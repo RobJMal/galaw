@@ -35,16 +35,16 @@
 
 | Operation | galaw-runtime | galaw-generated |
 |-----------|--------------|-----------------|
-| FK        | ~3.7×        | ~9.3×           |
-| Jacobian  | ~24.1×       | ~46.2×          |
-| IK        | ~5.9×        | ~11.4×          |
+| FK        | ~3.7×        | ~8.9×           |
+| Jacobian  | ~22.6×       | ~41.4×          |
+| IK        | ~5.5×        | ~11.0×          |
 
 **vs native C++ Pinocchio (no FFI overhead; Pinocchio has no native IK solver):**
 
 | Operation | galaw-runtime | galaw-generated |
 |-----------|--------------|-----------------|
 | FK        | ~2.0×        | ~4.7×           |
-| Jacobian  | ~1.6×        | ~3.0×           |
+| Jacobian  | ~1.6×        | ~2.9×           |
 
 ## Quick Start
 
