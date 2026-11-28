@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-11-28
+
+### Added
+
+- **MJCF parsing** — `galaw::load_mjcf` reads MuJoCo XML (MJCF) files into the same
+  `GalawModel<T>` as `load_urdf`. Supports all 5 MuJoCo rotation conventions (`quat`,
+  `euler`, `axisangle`, `xyaxes`, `zaxis`), default-class inheritance, multi-joint bodies,
+  and non-zero joint-anchor offsets.
+- **MuJoCo FK validation** — MJCF FK results are validated against MuJoCo Python bindings
+  across 104 configurations per robot (zero, joint-limit extremes, 100 random poses) at
+  1e-5 tolerance. Robots: Spot (12 DOF), Panda (9 DOF), Shadow Hand (24 DOF), G1 (29 DOF).
+- **MJCF × URDF cross-check** — for robots defined in both formats, FK outputs match to 1e-9.
+- **Codegen for MJCF robots** — `codegen_kinematics` accepts MJCF paths; AoT-generated
+  modules exist for all four bundled MJCF robots.
+- **Native C++ Pinocchio benchmark** — standalone CMake project (`benches/cpp/`) builds
+  `fk_bench` and `jacobian_bench` without FFI overhead, writing Criterion-compatible output.
+  Automated via `scripts/bench_pinocchio_cpp.sh`.
+- **`rs-pinocchio` benchmark** — FFI-based Pinocchio comparison behind `--features bench-pinocchio`.
+- **Bundled MJCF descriptions** — Boston Dynamics Spot, Franka Panda, Shadow Robot Hand,
+  Unitree G1 (from MuJoCo Menagerie, licenses preserved under `assets/mjcf/third_party/`).
+
+### Changed
+
+- **Cargo workspace** — project restructured as a Cargo workspace; library crate is now
+  at `crates/galaw/`. Workspace-level `Cargo.toml` at repo root. No public API changes.
+
 ## [0.3.0] - 2026-09-21
 
 ### Breaking Changes
