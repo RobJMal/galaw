@@ -7,6 +7,9 @@ authors = ["Robert Jomar Malate"]
 description = "Kinematics library for robotics, with a runtime API and an ahead-of-time code-generated API"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/RobJMal/galaw"
+# README is symlinked from the repo root (../../README.md) to maintain a single
+# source of truth for GitHub and crates.io documentation. Always edit the root
+# README.md, never modify the symlink target.
 readme = "README.md"
 keywords = ["robotics", "kinematics", "urdf", "control"]
 categories = ["science::robotics"]
