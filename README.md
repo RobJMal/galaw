@@ -3,11 +3,11 @@
 
 ## Features
 
-- **Pre-allocated output buffers** — results are written into caller-owned `GalawData` (runtime) or `GeneratedGalawData` (generated) structs, eliminating per-call heap allocation. Allocate once, reuse across calls.
-- **Code-generated (optional)** — ahead-of-time implementations per robot, with no parsing or `Result` on the hot path and fixed-size array types verified at compile time.
-- **Correctness-tested** — FK checked against [`k`](https://crates.io/crates/k). Jacobian checked against finite differences. IK checked by round-tripping through FK.
-- **Named lookups** — command joints/links by name, never by assumed index.
-- **Descriptive errors** — malformed URDFs fail with a specific cause, not a panic.
+- **Two APIs: runtime or generated code** — parse any URDF/MJCF at runtime for maximum flexibility, or generate ahead-of-time code for a single robot for maximum performance.
+- **URDF and MJCF support** — unified kinematics API for both formats. 
+- **Complete kinematics suite** — forward kinematics, 6×N Jacobians per link, and IK solving with configurable convergence and joint limits.
+- **Correctness validated** — FK and IK cross-tested against MuJoCo Python bindings and the k crate. Jacobians validated against finite differences.
+- **Name-based, panic-free API** — command by joint/link name with descriptive errors. No index assumptions, no silent failures.
 
 ## Results
 
