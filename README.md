@@ -116,16 +116,16 @@ Benchmarked on: Intel Core i7-10750H @ 2.60GHz (6C/12T, boost up to 5.0GHz), 16G
 
 | Operation | galaw-runtime | galaw-generated |
 |-----------|--------------|-----------------|
-| FK        | ~3.5×        | ~8.1×           |
-| Jacobian  | ~22.6×       | ~41.8×          |
-| IK        | ~5.3×        | ~10.8×          |
+| FK        | ~3.7×        | ~9.3×           |
+| Jacobian  | ~24.1×       | ~46.2×          |
+| IK        | ~5.9×        | ~11.4×          |
 
-**vs C++ Pinocchio (Pinocchio has no native IK solver):**
+**vs native C++ Pinocchio (no FFI overhead; Pinocchio has no native IK solver):**
 
 | Operation | galaw-runtime | galaw-generated |
 |-----------|--------------|-----------------|
-| FK        | ~1.3×        | ~3.0×           |
-| Jacobian  | ~1.1×        | ~2.0×           |
+| FK        | ~2.0×        | ~4.7×           |
+| Jacobian  | ~1.6×        | ~3.0×           |
 
 Reproduce with `cargo bench`, then plot with:
 
