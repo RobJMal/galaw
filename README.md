@@ -3,18 +3,55 @@
 
 ## Features
 
-- **Pre-allocated output buffers** — results are written into caller-owned `GalawData` (runtime) or `GeneratedGalawData` (generated) structs, eliminating per-call heap allocation. Allocate once, reuse across calls.
-- **Code-generated (optional)** — ahead-of-time implementations per robot, with no parsing or `Result` on the hot path and fixed-size array types verified at compile time.
-- **Correctness-tested** — FK checked against [`k`](https://crates.io/crates/k). Jacobian checked against finite differences. IK checked by round-tripping through FK.
-- **Named lookups** — command joints/links by name, never by assumed index.
-- **Descriptive errors** — malformed URDFs fail with a specific cause, not a panic.
+- **Two APIs: runtime or generated code** — parse any URDF/MJCF at runtime for maximum flexibility, or generate ahead-of-time code for a single robot for maximum performance.
+- **URDF and MJCF support** — unified kinematics API for both formats. 
+- **Complete kinematics suite** — forward kinematics, 6×N Jacobians per link, and IK solving with configurable convergence and joint limits.
+- **Correctness validated** — FK and IK cross-tested against MuJoCo Python bindings and the k crate. Jacobians validated against finite differences.
+- **Name-based, panic-free API** — command by joint/link name with descriptive errors. No index assumptions, no silent failures.
+
+## Results
+
+`galaw` significantly outperforms comparable libraries. Benchmarked on Intel Core i7-10750H @ 2.60GHz with geometric mean across four robots (Flexiv Enlight-L, ANYmal-D, Stretch 4, Wuji Hand).
+
+### Speedup vs C++ Pinocchio (FK and Jacobian)
+
+![Speedup vs C++ Pinocchio](https://raw.githubusercontent.com/RobJMal/galaw/main/img/speedup_vs_pinocchio_cpp.png)
+
+### Speedup vs k (Rust) (FK, Jacobian, IK)
+
+![Speedup vs k Rust](https://raw.githubusercontent.com/RobJMal/galaw/main/img/speedup_vs_k_rust.png)
+
+### Latency comparison
+
+![Latency comparison all robots](https://raw.githubusercontent.com/RobJMal/galaw/main/img/latency_comparison_all_robots.png)
+
+### Latency per robot
+
+![Latency per robot with values](https://raw.githubusercontent.com/RobJMal/galaw/main/img/latency_per_robot_with_values.png)
+
+### Summary (Geometric Mean)
+
+**vs k (Rust):**
+
+| Operation | galaw-runtime | galaw-generated |
+|-----------|--------------|-----------------|
+| FK        | ~3.7×        | ~8.9×           |
+| Jacobian  | ~22.6×       | ~41.4×          |
+| IK        | ~5.5×        | ~11.0×          |
+
+**vs native C++ Pinocchio (no FFI overhead; Pinocchio has no native IK solver):**
+
+| Operation | galaw-runtime | galaw-generated |
+|-----------|--------------|-----------------|
+| FK        | ~2.0×        | ~4.7×           |
+| Jacobian  | ~1.6×        | ~2.9×           |
 
 ## Quick Start
 
 `galaw` has two APIs for each operation, with different performance/flexibility tradeoffs:
 
-- **Runtime** — parses a URDF at runtime, works with *any* robot.
-- **Generated** — ahead-of-time code generation, fixed to *one* robot at compile time. No parsing or `Result` handling on the hot path, with fixed-size array types that the compiler verifies.
+- **Runtime** — parses a URDF at runtime, works with *any* robot. Use this if you need to support arbitrary URDFs (e.g., user-chosen or loaded from external files at runtime).
+- **Generated** — ahead-of-time code generation, fixed to *one* robot at compile time. No parsing or `Result` handling on the hot path, with fixed-size array types that the compiler verifies. Use this if you know the robot ahead of time and want the fastest possible computation, at the cost of a codegen step.
 
 ### Runtime
 
@@ -104,36 +141,29 @@ fn main() -> Result<(), GalawError<f64>> {
 
 Full runnable version: [`examples/galaw_generated.rs`](examples/galaw_generated.rs) — `cargo run --example galaw_generated`
 
-### Which one should I use?
+## Running Benchmarks
 
-**Runtime** if you need to support arbitrary URDFs at runtime (e.g. a robot chosen by a user, or loaded from a file you don't control at compile time). **Generated** if you know the robot ahead of time and want the fastest possible computation, at the cost of a codegen step and one generated file per robot.
+### Rust Benchmarks
 
-## Performance
-
-Benchmarked on: Intel Core i7-10750H @ 2.60GHz (6C/12T, boost up to 5.0GHz), 16GB RAM, Ubuntu 22.04.5 LTS (kernel 6.8). Geometric mean across four robots.
-
-**vs k (Rust):**
-
-| Operation | galaw-runtime | galaw-generated |
-|-----------|--------------|-----------------|
-| FK        | ~3.5×        | ~8.1×           |
-| Jacobian  | ~22.6×       | ~41.8×          |
-| IK        | ~5.3×        | ~10.8×          |
-
-**vs C++ Pinocchio (Pinocchio has no native IK solver):**
-
-| Operation | galaw-runtime | galaw-generated |
-|-----------|--------------|-----------------|
-| FK        | ~1.3×        | ~3.0×           |
-| Jacobian  | ~1.1×        | ~2.0×           |
-
-Reproduce with `cargo bench`, then plot with:
+Run the kinematics benchmarks against the [`k`](https://crates.io/crates/k) crate:
 
 ```bash
-python3 scripts/plot_bench.py        # all three
+# All benchmarks (FK, Jacobian, IK)
+cargo bench
+
+# Individual benchmarks
+cargo bench --bench fk_speed
+cargo bench --bench jacobian_speed
+cargo bench --bench ik_speed
+```
+
+Generate plots from results:
+
+```bash
+python3 scripts/plot_bench.py        # all plots
 python3 scripts/plot_bench.py fk     # FK only
-python3 scripts/plot_bench.py ik     # IK only
 python3 scripts/plot_bench.py jacobian  # Jacobian only
+python3 scripts/plot_bench.py ik     # IK only
 ```
 
 ### Benchmarking against Pinocchio
@@ -141,27 +171,12 @@ python3 scripts/plot_bench.py jacobian  # Jacobian only
 The FK and Jacobian benchmarks can also include [Pinocchio](https://github.com/stack-of-tasks/pinocchio) as a comparison target via the [`rs-pinocchio`](https://crates.io/crates/rs-pinocchio) crate. This requires a system-installed Pinocchio 4.x (via the robotpkg apt repository) and the `bench-pinocchio` feature flag:
 
 ```bash
+cargo bench --features bench-pinocchio
 cargo bench --bench fk_speed       --features bench-pinocchio
 cargo bench --bench jacobian_speed --features bench-pinocchio
 ```
 
 Full setup instructions (apt repository, environment variables, build notes): [`docs/pinocchio.md`](docs/pinocchio.md).
-
-### Speedup vs C++ Pinocchio (FK and Jacobian)
-
-![Speedup vs C++ Pinocchio](img/speedup_vs_pinocchio_cpp.png)
-
-### Speedup vs k (Rust) (FK, Jacobian, IK)
-
-![Speedup vs k Rust](img/speedup_vs_k_rust.png)
-
-### Latency comparison
-
-![Latency comparison all robots](img/latency_comparison_all_robots.png)
-
-### Latency per robot
-
-![Latency per robot with values](img/latency_per_robot_with_values.png)
 
 ## Citation
 
